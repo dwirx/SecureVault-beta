@@ -4,6 +4,7 @@ import { AccessLogModal } from './modals';
 import { generateKeyFile, validateKeyFile } from './utils';
 import { FilePickerModal, FileSaveModal } from './file-picker-modal';
 import { FileSystemPicker } from './file-system-picker';
+import { SetupMasterPasswordModal } from './setup-master-password-modal';
 
 export class SecureVaultSettingTab extends PluginSettingTab {
 	plugin: SecureVaultPlugin;
@@ -109,6 +110,18 @@ export class SecureVaultSettingTab extends PluginSettingTab {
 		});
 	}
 
+	/**
+	 * Helper: Confirm master password reset
+	 */
+	private async confirmResetPassword(): Promise<boolean> {
+		return new Promise((resolve) => {
+			const modal = new ConfirmResetPasswordModal(this.app, (confirmed: boolean) => {
+				resolve(confirmed);
+			});
+			modal.open();
+		});
+	}
+
 	async display(): Promise<void> {
 		const { containerEl } = this;
 		containerEl.empty();
@@ -158,12 +171,89 @@ export class SecureVaultSettingTab extends PluginSettingTab {
 		note.style.color = 'var(--text-warning)';
 		note.innerHTML = '⚠️ <strong>Important:</strong> This setting only affects NEW encrypted folders. Existing folders automatically use their original algorithm (auto-detected on decrypt).';
 
-		containerEl.createEl('hr');
+	containerEl.createEl('hr');
 
-		// ======= PASSWORD SECURITY SECTION =======
-		containerEl.createEl('h3', { text: '🔑 Password Security' });
+	// ======= MASTER PASSWORD SETUP SECTION =======
+	containerEl.createEl('h3', { text: '🔐 Master Password Setup' });
 
+	const isPasswordSet = await this.plugin.passwordManager.isPasswordSet();
+	
+	if (!isPasswordSet) {
+		// Show setup prompt when password not set
+		const setupPrompt = containerEl.createDiv('setup-prompt');
+		setupPrompt.style.cssText = `
+			padding: 15px;
+			margin-bottom: 15px;
+			background-color: var(--background-secondary);
+			border-radius: 6px;
+			border-left: 4px solid var(--interactive-accent);
+		`;
+		setupPrompt.createEl('p', { 
+			text: '⚠️ Master password not configured',
+			cls: 'setting-item-heading'
+		}).style.cssText = 'font-weight: 600; color: var(--text-warning); margin-bottom: 8px;';
+		
+		setupPrompt.createEl('p', { 
+			text: 'Set up your master password to enable encryption features like folder encryption, file encryption, and encrypted attachments.'
+		}).style.cssText = 'margin-bottom: 12px; color: var(--text-muted);';
+
+		new Setting(setupPrompt)
+			.setName('Setup Master Password')
+			.setDesc('Create a master password to secure your encrypted content')
+			.addButton(button => button
+				.setButtonText('Setup Now')
+				.setCta()
+				.onClick(async () => {
+					new SetupMasterPasswordModal(this.app, this.plugin, () => {
+						// Refresh settings display after setup
+						this.display();
+					}).open();
+				}));
+	} else {
+		// Show password status when configured
+		const statusDisplay = containerEl.createDiv('password-status');
+		statusDisplay.style.cssText = `
+			padding: 12px;
+			margin-bottom: 15px;
+			background-color: var(--background-secondary);
+			border-radius: 6px;
+			border-left: 4px solid var(--interactive-success);
+		`;
+		statusDisplay.createEl('p', { 
+			text: '✅ Master password is configured',
+			cls: 'setting-item-heading'
+		}).style.cssText = 'font-weight: 600; color: var(--interactive-success); margin-bottom: 8px;';
+		
+		statusDisplay.createEl('p', { 
+			text: 'Your encryption features are ready to use. You can encrypt folders, individual files, and attachments.'
+		}).style.cssText = 'color: var(--text-muted);';
+
+		// Reset password option
 		new Setting(containerEl)
+			.setName('Reset Master Password')
+			.setDesc('Clear master password and disable encryption (WARNING: This will not decrypt existing encrypted content)')
+			.addButton(button => button
+				.setButtonText('Reset Password')
+				.setWarning()
+				.onClick(async () => {
+					const confirmed = await this.confirmResetPassword();
+					if (confirmed) {
+						try {
+							await this.plugin.passwordManager.clearMasterPassword();
+							new Notice('✅ Master password has been reset');
+							this.display(); // Refresh settings display
+						} catch (error) {
+							console.error('Error resetting master password:', error);
+							new Notice('❌ Error resetting master password');
+						}
+					}
+				}));
+	}
+
+	containerEl.createEl('hr');
+
+	// ======= PASSWORD SECURITY SECTION =======
+	containerEl.createEl('h3', { text: '🔑 Password Security' });		new Setting(containerEl)
 			.setName('Minimum password length')
 			.setDesc('Minimum characters required for passwords (8-64)')
 			.addText(text => text
@@ -853,6 +943,86 @@ class ConfirmSaveModal extends Modal {
 			font-weight: bold;
 		`;
 		yesBtn.addEventListener('click', () => {
+			this.close();
+			this.onConfirm(true);
+		});
+	}
+
+	onClose() {
+		const { contentEl } = this;
+		contentEl.empty();
+	}
+}
+
+/**
+ * Modal to confirm master password reset
+ */
+class ConfirmResetPasswordModal extends Modal {
+	onConfirm: (confirmed: boolean) => void;
+
+	constructor(app: App, onConfirm: (confirmed: boolean) => void) {
+		super(app);
+		this.onConfirm = onConfirm;
+	}
+
+	onOpen() {
+		const { contentEl } = this;
+		contentEl.createEl('h2', { text: '⚠️ Reset Master Password?' });
+
+		const warning = contentEl.createDiv();
+		warning.style.cssText = `
+			padding: 15px;
+			margin-bottom: 20px;
+			background-color: var(--background-modifier-error);
+			border-radius: 6px;
+			border-left: 4px solid var(--text-error);
+		`;
+		warning.innerHTML = `
+			<p style="font-weight: 600; color: var(--text-error); margin-bottom: 10px;">
+				⚠️ WARNING: This action cannot be undone!
+			</p>
+			<p style="margin-bottom: 8px;">
+				Resetting your master password will:
+			</p>
+			<ul style="margin-left: 20px; color: var(--text-muted);">
+				<li><strong>Clear your current master password</strong></li>
+				<li><strong>Disable all encryption features</strong></li>
+				<li>⚠️ <strong>NOT decrypt your existing encrypted content</strong></li>
+			</ul>
+			<p style="margin-top: 12px; color: var(--text-error); font-weight: 600;">
+				You will lose access to all currently encrypted files and folders unless you remember the old password!
+			</p>
+		`;
+
+		const buttonContainer = contentEl.createDiv();
+		buttonContainer.style.cssText = `
+			display: flex;
+			gap: 10px;
+			justify-content: flex-end;
+		`;
+
+		const cancelBtn = buttonContainer.createEl('button', { text: 'Cancel' });
+		cancelBtn.style.cssText = `
+			padding: 8px 16px;
+			border-radius: 4px;
+			cursor: pointer;
+		`;
+		cancelBtn.addEventListener('click', () => {
+			this.close();
+			this.onConfirm(false);
+		});
+
+		const resetBtn = buttonContainer.createEl('button', { text: 'Reset Password' });
+		resetBtn.style.cssText = `
+			padding: 8px 16px;
+			border-radius: 4px;
+			background-color: var(--text-error);
+			color: white;
+			border: none;
+			cursor: pointer;
+			font-weight: bold;
+		`;
+		resetBtn.addEventListener('click', () => {
 			this.close();
 			this.onConfirm(true);
 		});

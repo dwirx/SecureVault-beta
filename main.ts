@@ -8,6 +8,7 @@ import { AccessLogger } from './src/access-logger';
 import { AutoLockManager } from './src/auto-lock';
 import { FileEncryptionManager } from './src/file-encryption';
 import { ContextMenuManager } from './src/context-menu';
+import { MasterPasswordManager } from './src/master-password-manager';
 
 export default class SecureVaultPlugin extends Plugin {
 	settings: SecureVaultSettings;
@@ -16,16 +17,20 @@ export default class SecureVaultPlugin extends Plugin {
 	autoLockManager: AutoLockManager;
 	fileEncryption: FileEncryptionManager;
 	contextMenu: ContextMenuManager;
+	passwordManager: MasterPasswordManager;
 	private autoLockTimer: NodeJS.Timeout | null = null;
 	private isProcessing: boolean = false;
 	private statusBarUpdateTimer: NodeJS.Timeout | null = null;
 
 	async onload() {
 		await this.loadSettings();
+		
+		// Initialize core managers
 		this.vaultManager = new VaultManager(this.app);
 		this.accessLogger = new AccessLogger(this.settings);
+		this.passwordManager = new MasterPasswordManager(this.app, this.settings);
 		
-		// NEW FEATURES
+		// Initialize new features
 		this.autoLockManager = new AutoLockManager(this, this.app);
 		this.fileEncryption = new FileEncryptionManager(this, this.app);
 		this.contextMenu = new ContextMenuManager(this, this.fileEncryption);

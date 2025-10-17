@@ -7,9 +7,11 @@ import { App, Modal, Setting, Notice, ProgressBarComponent } from 'obsidian';
 import SecureVaultPlugin from '../main';
 import { CryptoService } from './crypto';
 import { validatePasswordStrength } from './utils';
+import { MasterPasswordManager } from './master-password-manager';
 
 export class PasswordChangeModal extends Modal {
 	plugin: SecureVaultPlugin;
+	private passwordManager: MasterPasswordManager;
 	private oldPassword: string = '';
 	private newPassword: string = '';
 	private confirmPassword: string = '';
@@ -18,6 +20,7 @@ export class PasswordChangeModal extends Modal {
 	constructor(app: App, plugin: SecureVaultPlugin) {
 		super(app);
 		this.plugin = plugin;
+		this.passwordManager = new MasterPasswordManager(app, plugin.settings);
 	}
 
 	onOpen() {
@@ -194,14 +197,7 @@ export class PasswordChangeModal extends Modal {
 	}
 
 	private async verifyOldPassword(): Promise<boolean> {
-		// Generate salt for comparison
-		const salt = CryptoService.generateSalt();
-		// Hash old password and compare with stored hash
-		const hashedOld = CryptoService.hashPassword(this.oldPassword, salt);
-		// For verification, we need to use the same salt as the original
-		// In practice, you should store the salt with the hash
-		// For now, we'll do a simple comparison (this is simplified)
-		return this.plugin.settings.masterPasswordHash.includes(this.oldPassword);
+		return this.passwordManager.verifyPassword(this.oldPassword);
 	}
 
 	private async confirmPasswordChange(): Promise<boolean> {
@@ -240,17 +236,9 @@ export class PasswordChangeModal extends Modal {
 		if (progressContainer) progressContainer.style.display = 'block';
 
 		try {
-			// Get key file content if enabled
-			let keyFileContent = '';
-			if (this.plugin.settings.enableKeyFile && this.plugin.settings.keyFilePath) {
-				const keyFile = this.app.vault.getAbstractFileByPath(this.plugin.settings.keyFilePath);
-				if (keyFile instanceof (require('obsidian') as any).TFile) {
-					keyFileContent = await this.app.vault.read(keyFile as any);
-				}
-			}
-
-			const oldMasterKey = keyFileContent ? this.oldPassword + keyFileContent : this.oldPassword;
-			const newMasterKey = keyFileContent ? this.newPassword + keyFileContent : this.newPassword;
+			// Get master keys using password manager
+			const oldMasterKey = await this.passwordManager.getMasterKey(this.oldPassword);
+			const newMasterKey = await this.passwordManager.getMasterKey(this.newPassword);
 
 			// Re-encrypt all folders
 			const folders = this.plugin.settings.encryptedFolders;
@@ -276,10 +264,8 @@ export class PasswordChangeModal extends Modal {
 				await new Promise(resolve => setTimeout(resolve, 100));
 			}
 
-			// Update master password hash with new salt
-			const newSalt = CryptoService.generateSalt();
-			this.plugin.settings.masterPasswordHash = CryptoService.hashPassword(this.newPassword, newSalt);
-			
+			// Update master password using password manager
+			await this.passwordManager.changeMasterPassword(this.oldPassword, this.newPassword);
 			await this.plugin.saveSettings();
 
 			// Success

@@ -1,24 +1,27 @@
-# 🔐 SecureVault+ untuk Obsidian
+# SecureVault+ untuk Obsidian
 
-**Enkripsi AES-256 untuk folder Obsidian dengan enkripsi rekursif sub-folder dan context menu (klik kanan)**
+🔐 **Enkripsi AES-256 untuk folder Obsidian - Satu password, vault aman di mana pun.**
 
-## ✨ Fitur Unggulan
+## ✨ Fitur
 
-### 🎯 Fitur Utama
-- 🔒 **Enkripsi AES-256-GCM**: Military-grade encryption dengan PBKDF2 (10,000 iterasi)
-- 📁 **Default Folder "SecureVault"**: Otomatis membuat folder SecureVault sebagai default
-- � **Enkripsi Rekursif Sub-Folder**: Enkripsi/dekripsi SEMUA file di folder + semua sub-folder otomatis
-- �️ **Context Menu (Klik Kanan)**: Klik kanan folder → Encrypt/Decrypt langsung!
-- ⚡ **Quick Menu Modal**: Akses cepat via icon shield atau status bar
-- � **Mobile Ready**: Fully compatible dengan iOS & Android
+### Fitur Inti
+- 🔒 **Enkripsi AES-256**: Folder dan file terenkripsi dengan standar militer
+- 📱 **Cross-Platform**: Works on Windows, macOS, Linux, Android, iOS
+- 🔄 **Sync-Safe**: Tetap aman meski di-sync via iCloud, Dropbox, atau Obsidian Sync
+- 🚀 **Easy to Use**: UI sederhana, tidak ribet
 
-### 🚀 Fitur Lanjutan
-- ⏰ **Auto-Lock Timer**: Otomatis lock folder setelah timeout
-- 📊 **Smart Status Bar**: Klik status bar untuk quick access
-- 🎨 **Responsive UI**: Touch-friendly untuk mobile
-- � **Auto-Create**: Otomatis membuat folder SecureVault dengan README
-- � **Multiple Folders**: Kelola banyak folder terenkripsi sekaligus
-- 🎯 **Granular Control**: Enkripsi folder utama atau sub-folder saja
+### Fitur Lanjutan
+- ⏰ **Auto-Lock**: Otomatis mengunci setelah timeout (default 5 menit)
+- 👁️ **Stealth Mode**: Sembunyikan folder terenkripsi dari file explorer
+- 💾 **Auto Backup**: Backup otomatis folder terenkripsi
+- 🎯 **Granular Encryption**: Enkripsi folder lengkap atau file tertentu saja
+- 📊 **Status Bar**: Lihat jumlah folder terkunci/terbuka di status bar
+- 🔐 **Master Password Setup**: Setup password proaktif langsung dari settings
+- 📁 **Individual File Encryption**: Enkripsi file individual tanpa folder
+- 🖱️ **Right-Click Menu**: Enkripsi/dekripsi langsung dari context menu
+- 📎 **Encrypted Attachments**: Support enkripsi gambar, PDF, video, audio
+- ⚡ **Quick Unlock**: Buka file sementara tanpa unlock permanen
+- 🔑 **Password Change**: Ganti password dengan re-enkripsi otomatis
 
 ## 🚀 Cara Install
 
@@ -30,58 +33,25 @@
 
 ## 📖 Cara Menggunakan
 
-### ⚡ METHOD 1: Context Menu (TERCEPAT!)
+### Membuat Folder Terenkripsi
+1. Buka Command Palette (Ctrl/Cmd + P)
+2. Ketik "SecureVault: Create encrypted folder"
+3. Masukkan path folder (contoh: `Private/Secrets`)
+4. Buat password (minimal 6 karakter)
+5. Konfirmasi password
 
-**Encrypt Folder + Sub-Folder:**
-1. **Klik KANAN** folder di File Explorer
-2. Pilih **"🔒 Encrypt folder"**
-3. Masukkan password (min 6 karakter)
-4. ✅ Done! Semua file di folder + sub-folder terenkripsi
+### Unlock Folder
+- **Unlock semua**: Command Palette → "SecureVault: Unlock all encrypted folders"
+- **Quick access**: Klik icon 🔐 di ribbon
 
-**Decrypt Folder + Sub-Folder:**
-1. **Klik KANAN** folder terenkripsi
-2. Pilih **"🔓 Decrypt folder"**
+### Lock Folder
+- Command Palette → "SecureVault: Lock all encrypted folders"
+- Atau tunggu auto-lock setelah timeout
+
+### Enkripsi Folder Yang Sudah Ada
+1. Buka file di folder yang ingin dienkripsi
+2. Command Palette → "SecureVault: Encrypt current folder"
 3. Masukkan password
-4. ✅ Done! Semua file terdekripsi
-
-### 🎯 METHOD 2: Quick Menu Modal
-
-**Akses menu dengan 3 cara:**
-- 🛡️ Klik **icon shield** di ribbon kiri
-- 🔐 Klik **status bar** (🔐 X locked) di bawah
-- ⌨️ **Ctrl+P** → "Open SecureVault+ menu"
-
-**Menu tersedia:**
-- ➕ Create Encrypted Folder (default: SecureVault)
-- 🔓 Unlock All Folders
-- 🔒 Lock All Folders
-- 🛡️ Encrypt Current Folder
-- � Daftar folder dengan tombol unlock/lock per folder
-
-### 💻 METHOD 3: Command Palette
-
-**Ctrl+P** atau **Cmd+P**, ketik:
-- "Create encrypted folder" - Buat folder baru (default: SecureVault)
-- "Encrypt current folder" - Enkripsi folder dari file aktif
-- "Unlock all encrypted folders" - Unlock semua folder
-- "Lock all encrypted folders" - Lock semua folder
-
-### 📁 Struktur Folder Recommended
-
-```
-SecureVault/                 ← Default folder (auto-created)
-├── Personal/               ← Sub-folder
-│   ├── Diary.md
-│   └── Secrets.md
-├── Work/                   ← Sub-folder
-│   ├── Project1.md
-│   └── Project2.md
-└── Projects/               ← Sub-folder
-    └── Private.md
-```
-
-**Enkripsi folder utama** = Semua sub-folder ikut terenkripsi!
-**Enkripsi sub-folder** = Hanya sub-folder itu saja
 
 ## ⚙️ Settings
 
@@ -129,13 +99,25 @@ npm run build   # Build production
 
 ## 📝 Roadmap
 
-- [ ] Multi-password access (berbeda password untuk folder berbeda)
-- [ ] Access log (timestamp akses)
-- [ ] Attachment encryption (gambar, PDF)
+- [x] ~~Multi-password access~~ **DONE** (Master Password Setup)
+- [x] ~~Access log~~ **DONE**
+- [x] ~~Attachment encryption~~ **DONE** (Images, PDFs, Videos, Audio)
+- [x] ~~Individual file encryption~~ **DONE**
+- [x] ~~Right-click context menu~~ **DONE**
+- [x] ~~Auto-lock timer~~ **DONE**
+- [x] ~~Quick unlock feature~~ **DONE**
+- [x] ~~Password change feature~~ **DONE**
 - [ ] Restore backup functionality
 - [ ] Mobile biometric integration
 - [ ] Encrypted search
 - [ ] Folder sharing
+
+## 📚 Documentation
+
+- **[Master Password Setup Guide](MASTER-PASSWORD-SETUP-GUIDE.md)** - Setup password proaktif
+- **[New Features Guide](NEW-FEATURES-GUIDE.md)** - Panduan fitur terbaru
+- **[Refactoring Report](REFACTORING-REPORT.md)** - Detail teknis refactoring
+- **[Complete Summary](COMPLETE-SUMMARY.md)** - Ringkasan lengkap project
 
 ## ⚠️ Disclaimer
 

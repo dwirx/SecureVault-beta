@@ -7,14 +7,17 @@ import { Menu, TFile, TFolder, TAbstractFile, Notice } from 'obsidian';
 import SecureVaultPlugin from '../main';
 import { FileEncryptionManager } from './file-encryption';
 import { PasswordModal } from './modals';
+import { MasterPasswordManager } from './master-password-manager';
 
 export class ContextMenuManager {
 	private plugin: SecureVaultPlugin;
 	private fileEncryption: FileEncryptionManager;
+	private passwordManager: MasterPasswordManager;
 
 	constructor(plugin: SecureVaultPlugin, fileEncryption: FileEncryptionManager) {
 		this.plugin = plugin;
 		this.fileEncryption = fileEncryption;
+		this.passwordManager = new MasterPasswordManager(plugin.app, plugin.settings);
 	}
 
 	/**
@@ -186,7 +189,7 @@ export class ContextMenuManager {
 	 */
 	private async handleFileEncryption(file: TFile) {
 		// Check if master password is set
-		if (!this.plugin.settings.masterPasswordHash) {
+		if (!this.passwordManager.isPasswordSet()) {
 			new Notice('❌ Please set up master password first');
 			return;
 		}
@@ -196,17 +199,12 @@ export class ContextMenuManager {
 			this.plugin.app,
 			this.plugin.settings,
 			async (password) => {
-				// Get key file content if enabled
-				let keyFileContent = '';
-				if (this.plugin.settings.enableKeyFile && this.plugin.settings.keyFilePath) {
-					const keyFile = this.plugin.app.vault.getAbstractFileByPath(this.plugin.settings.keyFilePath);
-					if (keyFile instanceof TFile) {
-						keyFileContent = await this.plugin.app.vault.read(keyFile);
-					}
-				}
+				// Get master key (password + key file)
+				const masterKey = await this.passwordManager.getMasterKey(password);
+				const keyFileContent = await this.passwordManager.getKeyFileContent();
 
 				// Encrypt the file
-				const success = await this.fileEncryption.encryptFile(file, password, keyFileContent);
+				const success = await this.fileEncryption.encryptFile(file, password, keyFileContent || '');
 				if (success) {
 					new Notice(`✅ File encrypted: ${file.name}`);
 				}
@@ -222,17 +220,11 @@ export class ContextMenuManager {
 			this.plugin.app,
 			this.plugin.settings,
 			async (password) => {
-				// Get key file content if enabled
-				let keyFileContent = '';
-				if (this.plugin.settings.enableKeyFile && this.plugin.settings.keyFilePath) {
-					const keyFile = this.plugin.app.vault.getAbstractFileByPath(this.plugin.settings.keyFilePath);
-					if (keyFile instanceof TFile) {
-						keyFileContent = await this.plugin.app.vault.read(keyFile);
-					}
-				}
+				// Get key file content
+				const keyFileContent = await this.passwordManager.getKeyFileContent();
 
 				// Decrypt the file
-				const success = await this.fileEncryption.decryptFile(file, password, keyFileContent);
+				const success = await this.fileEncryption.decryptFile(file, password, keyFileContent || '');
 				if (success) {
 					new Notice(`✅ File decrypted: ${file.name}`);
 				}
@@ -248,17 +240,11 @@ export class ContextMenuManager {
 			this.plugin.app,
 			this.plugin.settings,
 			async (password) => {
-				// Get key file content if enabled
-				let keyFileContent = '';
-				if (this.plugin.settings.enableKeyFile && this.plugin.settings.keyFilePath) {
-					const keyFile = this.plugin.app.vault.getAbstractFileByPath(this.plugin.settings.keyFilePath);
-					if (keyFile instanceof TFile) {
-						keyFileContent = await this.plugin.app.vault.read(keyFile);
-					}
-				}
+				// Get key file content
+				const keyFileContent = await this.passwordManager.getKeyFileContent();
 
 				// Quick unlock the file
-				const content = await this.fileEncryption.quickUnlockFile(file, password, keyFileContent);
+				const content = await this.fileEncryption.quickUnlockFile(file, password, keyFileContent || '');
 				if (content) {
 					new Notice(`✅ File quick-unlocked: ${file.name}`);
 					// Optionally: open file in view mode
