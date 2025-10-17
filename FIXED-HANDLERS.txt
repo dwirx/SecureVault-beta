@@ -1,0 +1,47 @@
+// FIXED KEY FILE HANDLERS - Copy these to replace lines 166-194 in settings-tab.ts
+
+.addButton(btn => btn
+	.setButtonText(Platform.isDesktop ? 'Choose from System/Vault' : 'Choose from Vault')
+	.setDisabled(false)
+	.onClick(async () => {
+		try {
+			// Prevent double-click
+			btn.setDisabled(true);
+			btn.setButtonText('Loading...');
+			
+			const picker = new FileSystemPicker(this.app);
+			const result = await picker.pickKeyFile();
+			
+			if (result) {
+				// Validate format
+				if (!validateKeyFile(result.content)) {
+					new Notice('Invalid key file format! Must be 64 hex characters.');
+					return;
+				}
+				
+				// Desktop: ask to save to vault
+				if (Platform.isDesktop) {
+					const saveResult = await this.confirmSaveToVault(result.content, result.name);
+					
+					if (saveResult.saved && saveResult.path) {
+						// Saved successfully - refresh once
+						this.display();
+						return;
+					}
+					// Not saved - just notify
+					new Notice('Key file loaded temporarily (not saved)', 5000);
+				} else {
+					// Mobile: from vault
+					new Notice('Key file selected: ' + result.name, 5000);
+					this.display();
+				}
+			}
+		} catch (error) {
+			new Notice('Error: ' + error.message);
+			console.error('Load key error:', error);
+		} finally {
+			// Always re-enable
+			btn.setDisabled(false);
+			btn.setButtonText(Platform.isDesktop ? 'Choose from System/Vault' : 'Choose from Vault');
+		}
+	}))
